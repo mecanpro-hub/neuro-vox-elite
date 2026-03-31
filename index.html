@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neuro Vox Elite | Maestro Redux</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        :root { --primary: #8b5cf6; --cyan: #06b6d4; --success: #22c55e; --bg: #020617; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #020617; color: white; margin: 0; min-height: 100vh; overflow-y: auto !important; }
+        .perfect-glow { box-shadow: inset 0 0 80px rgba(34, 197, 94, 0.5); }
+        .victory-flash { background-color: #065f46 !important; transition: background 0.3s; }
+        .glass-card { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; }
+        .sphere-core { width: 100px; height: 100px; background: radial-gradient(circle, var(--primary), var(--cyan)); border-radius: 50%; filter: blur(8px); transition: all 0.3s ease; position: relative; }
+        .compass-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; position: relative; }
+        .compass-indicator { position: absolute; width: 22px; height: 22px; background: white; border-radius: 50%; top: -7px; transition: left 0.1s ease-out; transform: translateX(-50%); box-shadow: 0 0 15px white; border: 2px solid var(--cyan); }
+        .focus-track { width: 100%; height: 12px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden; }
+        .focus-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.3s ease; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <div id="lockScreen" class="fixed inset-0 z-[500] bg-slate-950 flex flex-col items-center justify-center p-10 text-center">
+        <h1 class="text-4xl font-black mb-2 italic tracking-tighter">NEURO VOX</h1>
+        <p class="text-slate-500 text-[10px] uppercase tracking-[0.4em] mb-10 font-bold">Elite Engine</p>
+        <input id="licCode" type="text" placeholder="CÓDIGO: NV-2026" class="w-full max-w-xs bg-slate-900 border border-white/10 p-5 rounded-3xl text-center mb-6 outline-none text-white font-bold uppercase tracking-widest">
+        <button onclick="activate()" class="w-full max-w-xs bg-white text-black p-5 rounded-3xl font-black uppercase text-xs tracking-widest active:scale-95 transition-all">Activar</button>
+    </div>
+
+    <div id="setupModal" class="hidden flex flex-col items-center justify-center min-h-screen p-8 bg-slate-950">
+        <h2 class="text-2xl font-bold mb-10 italic">Perfil Vocal</h2>
+        <div class="grid w-full max-w-sm gap-4">
+            <button onclick="setGender('Masculino')" class="p-8 glass-card font-black uppercase text-xs tracking-widest">Voz Masculina</button>
+            <button onclick="setGender('Femenino')" class="p-8 glass-card font-black uppercase text-xs tracking-widest">Voz Femenina</button>
+        </div>
+    </div>
+
+    <main id="mainApp" class="hidden p-6 max-w-lg mx-auto">
+        <header class="flex justify-between items-center my-10">
+            <div><h1 class="text-3xl font-black">Neuro <span class="text-cyan-400">Vox</span></h1><p id="profileLabel" class="text-[10px] text-slate-500 font-bold uppercase mt-1 tracking-widest"></p></div>
+            <div class="glass-card px-5 py-2 text-center border-cyan-500/30"><span id="badgeTotal" class="text-2xl font-black">0</span><p class="text-[8px] text-cyan-400 font-bold uppercase">Logros</p></div>
+        </header>
+        <div id="exerciseContainer" class="space-y-4"></div>
+        <button onclick="resetAll()" class="w-full mt-10 text-[9px] text-slate-600 font-bold uppercase tracking-[0.3em]">Reiniciar Progreso (Nuevo Usuario)</button>
+    </main>
+
+    <div id="exerciseOverlay" class="hidden min-h-screen bg-slate-950 flex flex-col p-6 overflow-y-auto">
+        <button onclick="closeExercise()" class="self-start px-6 py-3 glass-card text-[10px] font-black uppercase mb-6 tracking-widest">Cerrar</button>
+        <div class="flex flex-col items-center space-y-8 pb-20">
+            <div class="text-center">
+                <h2 id="viewExTitle" class="text-2xl font-black uppercase italic mb-1"></h2>
+                <div id="viewTarget" class="text-cyan-400 font-bold text-xs border border-cyan-400/20 px-3 py-1 rounded-full inline-block uppercase"></div>
+            </div>
+            <div class="flex items-center justify-center h-44 w-full"><div id="feedbackSphere" class="sphere-core"></div></div>
+            <div class="w-full max-w-xs text-center">
+                <div class="flex justify-between text-[11px] font-black text-slate-400 mb-3 uppercase tracking-widest">
+                    <span class="text-cyan-500">Grave</span><span id="compassStatus" class="text-white italic">ESPERANDO</span><span class="text-cyan-500">Agudo</span>
+                </div>
+                <div class="compass-track"><div id="compassInd" class="compass-indicator" style="left: 50%;"></div></div>
+            </div>
+            <div class="w-full glass-card p-6 border-l-4 border-cyan-500">
+                <p id="viewMantra" class="text-xs text-cyan-400 font-bold mb-3 uppercase italic tracking-tighter leading-tight"></p>
+                <p id="viewExTech" class="text-[11px] text-slate-300 leading-relaxed italic"></p>
+            </div>
+            <div class="w-full max-w-xs">
+                <div class="flex justify-between mb-2">
+                    <span class="text-[10px] font-black text-slate-500 uppercase italic">Aciertos: <span id="hitsText" class="text-white">0/5</span></span>
+                    <span id="focusVal" class="text-[10px] font-black text-green-400">0%</span>
+                </div>
+                <div class="focus-track"><div id="focusBar" class="focus-fill"></div></div>
+            </div>
+            <div class="flex flex-col items-center pt-4">
+                <span id="viewHz" class="text-6xl font-black mb-6 tabular-nums">0</span>
+                <button id="masterMicBtn" onclick="toggleMic()" class="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-2xl transition-all"><span id="masterMicIcon" class="text-black text-4xl">🎤</span></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SYLLABUS_DATA = [
+            { id:1, t:'Anclaje Base', hz_m:110, hz_f:220, m:'Siente la vibración inicial. Estabiliza la esfera.', d:'INSTR: Junta labios suavemente ("M"). SIENTE: Hormigueo en labios.' },
+            { id:2, t:'Coherencia Somática', hz_m:98, hz_f:195, m:'Conecta con tu autoridad.', d:'INSTR: Emite una "U" profunda. SIENTE: Tu pecho vibrando.' },
+            { id:3, t:'Foco Nasal', hz_m:130, hz_f:240, m:'Brillo y claridad.', d:'INSTR: Pronuncia una "N" prolongada. SIENTE: Vibración en los pómulos.' },
+            { id:4, t:'Fluidez Mental', hz_m:115, hz_f:215, m:'Ligereza y control.', d:'INSTR: "U" suave hacia el paladar blando.' },
+            { id:5, t:'Apertura Faríngea', hz_m:105, hz_f:205, m:'Libera el canal.', d:'INSTR: Imita un bostezo con una "O".' },
+            { id:6, t:'Claridad Cognitiva', hz_m:125, hz_f:225, m:'Articulación precisa.', d:'INSTR: Mantén una "I" brillante.' },
+            { id:7, t:'Atención Sostenida', hz_m:112, hz_f:212, m:'Resistencia y foco.', d:'INSTR: Sostén la nota sin variaciones.' },
+            { id:8, t:'Eco del Ser', hz_m:135, hz_f:245, m:'Voz ligera y etérea.', d:'INSTR: Emisión casi susurrada clara.' },
+            { id:9, t:'Resonancia de Presencia', hz_m:100, hz_f:190, m:'Poder sereno.', d:'INSTR: Voz plena y estable.' },
+            { id:10, t:'Frecuencia Maestra', hz_m:118, hz_f:228, m:'Integración total.', d:'INSTR: Equilibrio total.' }
+        ];
+
+        let state = { gender: null, rec: false, ach: parseInt(localStorage.getItem('nv_ach')) || 0, hits: 0, audioCtx: null, holdStart: null };
+
+        function activate() {
+            if(document.getElementById('licCode').value.toUpperCase() === "NV-2026") {
+                localStorage.setItem('nv_active', 'TRUE');
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('setupModal').classList.remove('hidden');
+            } else { alert("Código incorrecto"); }
+        }
+
+        if(localStorage.getItem('nv_active')) { document.getElementById('lockScreen').classList.add('hidden'); document.getElementById('setupModal').classList.remove('hidden'); }
+
+        function setGender(g) {
+            state.gender = g;
+            document.getElementById('setupModal').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('profileLabel').innerText = `Protocolo ${g}`;
+            renderSyllabus();
+        }
+
+        function renderSyllabus() {
+            const container = document.getElementById('exerciseContainer');
+            document.getElementById('badgeTotal').innerText = state.ach;
+            container.innerHTML = SYLLABUS_DATA.map((ex, index) => {
+                const isLocked = state.ach < index;
+                const hz = state.gender === 'Masculino' ? ex.hz_m : ex.hz_f;
+                return `<div onclick="${isLocked ? '' : `openEx(${ex.id})`}" class="glass-card p-6 flex justify-between items-center ${isLocked ? 'opacity-30' : 'cursor-pointer active:scale-95'}">
+                    <div><h4 class="font-bold uppercase tracking-widest text-sm">Nivel ${ex.id}: ${ex.t}</h4><p class="text-[9px] text-slate-500 font-bold mt-1">${isLocked ? `BLOQUEADO` : `${hz} HZ META`}</p></div>
+                    <span class="text-cyan-400 font-bold">${isLocked ? '🔒' : '→'}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function openEx(id) {
+            const data = SYLLABUS_DATA.find(e => e.id === id);
+            state.activeEx = { ...data, hz: state.gender === 'Masculino' ? data.hz_m : data.hz_f };
+            document.getElementById('viewExTitle').innerText = state.activeEx.t;
+            document.getElementById('viewMantra').innerText = state.activeEx.m;
+            document.getElementById('viewExTech').innerText = state.activeEx.d;
+            document.getElementById('viewTarget').innerText = `${state.activeEx.hz} HZ`;
+            document.getElementById('exerciseOverlay').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            state.hits = 0; state.holdStart = null; resetUI();
+        }
+
+        function resetUI() { 
+            const targetMeta = (state.activeEx.id === 1) ? 10 : 5;
+            document.getElementById('focusBar').style.width = '0%'; 
+            document.getElementById('hitsText').innerText = "0/" + targetMeta; 
+            document.getElementById('viewHz').innerText = "0"; 
+            document.getElementById('compassInd').style.left = "50%"; 
+        }
+
+        function playBell(type) {
+            if(!state.audioCtx) return;
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = "sine"; osc.connect(gain); gain.connect(state.audioCtx.destination);
+            if(type === 'hit') {
+                osc.frequency.setValueAtTime(880, state.audioCtx.currentTime);
+                gain.gain.setValueAtTime(0, state.audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.05, state.audioCtx.currentTime + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + 0.5);
+            } else {
+                osc.frequency.setValueAtTime(440, state.audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, state.audioCtx.currentTime + 0.5);
+                gain.gain.setValueAtTime(0, state.audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.3, state.audioCtx.currentTime + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + 4);
+            }
+            osc.start(); osc.stop(state.audioCtx.currentTime + (type === 'hit' ? 0.5 : 4));
+        }
+
+        async function toggleMic() {
+            if(!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if(state.audioCtx.state === 'suspended') await state.audioCtx.resume();
+            if(state.rec) stop(); else start();
+        }
+
+        async function start() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                state.stream = stream;
+                const src = state.audioCtx.createMediaStreamSource(stream);
+                state.analyser = state.audioCtx.createAnalyser();
+                state.analyser.fftSize = 2048;
+                src.connect(state.analyser);
+                state.rec = true;
+                document.getElementById('masterMicBtn').classList.add('bg-red-500');
+                document.getElementById('masterMicIcon').innerText = "⏹";
+                process();
+            } catch (e) { alert("Error: Por favor usa HTTPS o permite el micrófono."); }
+        }
+
+        function stop() { state.rec = false; if(state.stream) state.stream.getTracks().forEach(t => t.stop()); document.getElementById('masterMicBtn').classList.remove('bg-red-500'); document.getElementById('masterMicIcon').innerText = "🎤"; document.body.classList.remove('perfect-glow'); }
+
+        function process() {
+            if(!state.rec) return;
+            const buf = new Float32Array(2048);
+            state.analyser.getFloatTimeDomainData(buf);
+            const pitch = autoCorrelate(buf, state.audioCtx.sampleRate);
+            if(pitch !== -1) updateUI(Math.round(pitch));
+            else { state.holdStart = null; updateUI(0); }
+            requestAnimationFrame(process);
+        }
+
+        function updateUI(hz) {
+            document.getElementById('viewHz').innerText = hz || 0;
+            const target = state.activeEx.hz;
+            const diff = hz - target;
+            const sphere = document.getElementById('feedbackSphere');
+            const compassInd = document.getElementById('compassInd');
+            const status = document.getElementById('compassStatus');
+            const targetMeta = (state.activeEx.id === 1) ? 10 : 5;
+
+            let offset = 50 + (diff * 4);
+            offset = Math.max(5, Math.min(95, offset));
+            compassInd.style.left = offset + "%";
+
+            // LÓGICA SOSTENIDA ±8 HZ (2 segundos)
+            if(hz > 0 && Math.abs(diff) <= 8) {
+                if(!state.holdStart) state.holdStart = Date.now();
+                const elapsed = Date.now() - state.holdStart;
+                
+                sphere.style.background = "#22c55e"; 
+                sphere.style.transform = `scale(${1.1 + (elapsed/2000) * 0.3})`; 
+                document.body.classList.add('perfect-glow');
+                status.innerText = "COHERENCIA..."; status.style.color = "#22c55e";
+
+                if(elapsed >= 2000) { 
+                    state.hits += 1;
+                    state.holdStart = null;
+                    playBell('hit');
+                }
+            } else {
+                state.holdStart = null;
+                sphere.style.background = hz > 0 ? "#ef4444" : "radial-gradient(circle, var(--primary), var(--cyan))"; 
+                sphere.style.transform = "scale(1)";
+                document.body.classList.remove('perfect-glow');
+                if(hz > 0) {
+                    status.innerText = diff > 0 ? "BAJA" : "SUBE";
+                    status.style.color = "white";
+                } else { status.innerText = "ESPERANDO"; }
+            }
+            
+            const progress = Math.min(100, (state.hits / targetMeta) * 100);
+            document.getElementById('focusBar').style.width = progress + "%";
+            document.getElementById('hitsText').innerText = Math.floor(state.hits) + "/" + targetMeta;
+            document.getElementById('focusVal').innerText = Math.round(progress) + "%";
+
+            if(progress >= 100) {
+                stop(); playBell('win');
+                document.body.classList.add('victory-flash');
+                setTimeout(() => {
+                    document.body.classList.remove('victory-flash');
+                    state.ach++; localStorage.setItem('nv_ach', state.ach);
+                    alert("¡LOGRO MAESTRO!");
+                    closeExercise(); renderSyllabus();
+                }, 1500);
+            }
+        }
+
+        function autoCorrelate(buf, sampleRate) {
+            let size = buf.length, maxSamples = Math.floor(size / 2), lastCorr = 1;
+            for (let offset = 0; offset < maxSamples; offset++) {
+                let corr = 0;
+                for (let i = 0; i < maxSamples; i++) corr += Math.abs(buf[i] - buf[i + offset]);
+                corr = 1 - (corr / maxSamples);
+                if (corr > 0.9 && corr > lastCorr) return sampleRate / offset;
+                lastCorr = corr;
+            }
+            return -1;
+        }
+
+        function resetAll() { if(confirm("¿Quieres borrar todo el progreso para un nuevo usuario?")) { localStorage.clear(); location.reload(); } }
+        function closeExercise() { stop(); document.getElementById('exerciseOverlay').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); }
+    </script>
+</body>
+</html>
